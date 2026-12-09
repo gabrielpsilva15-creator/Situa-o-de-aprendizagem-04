@@ -1,10 +1,8 @@
+
 <?php
 
-// ======================
 // FUNÇÕES PARA ALUNOS
-// ======================
 
-// Cadastrar aluno
 function gravar_aluno($conexao, $nome, $cpf, $curso, $login, $senha) {
 
     $cpf_md5 = md5($cpf);
@@ -16,6 +14,10 @@ function gravar_aluno($conexao, $nome, $cpf, $curso, $login, $senha) {
 
     $stmt = mysqli_prepare($conexao, $sql);
 
+    if (!$stmt) {
+        die("Erro ao preparar cadastro do aluno: " . mysqli_error($conexao));
+    }
+
     mysqli_stmt_bind_param(
         $stmt,
         "sssss",
@@ -26,10 +28,13 @@ function gravar_aluno($conexao, $nome, $cpf, $curso, $login, $senha) {
         $senha_md5
     );
 
-    return mysqli_stmt_execute($stmt);
+    if (!mysqli_stmt_execute($stmt)) {
+        die("Erro ao cadastrar aluno: " . mysqli_stmt_error($stmt));
+    }
+
+    return true;
 }
 
-// Listar alunos
 function listar_alunos($conexao) {
 
     $sql = "SELECT id_aluno, nome, cpf, curso, login
@@ -38,7 +43,6 @@ function listar_alunos($conexao) {
     return mysqli_query($conexao, $sql);
 }
 
-// Buscar aluno
 function buscar_aluno($conexao, $id_aluno) {
 
     $sql = "SELECT * FROM alunos WHERE id_aluno = ?";
@@ -52,7 +56,6 @@ function buscar_aluno($conexao, $id_aluno) {
     return mysqli_stmt_get_result($stmt);
 }
 
-// Atualizar aluno
 function atualizar_aluno($conexao, $id_aluno, $nome, $cpf, $curso, $login, $senha) {
 
     $cpf_md5 = md5($cpf);
@@ -100,7 +103,6 @@ function atualizar_aluno($conexao, $id_aluno, $nome, $cpf, $curso, $login, $senh
     return mysqli_stmt_execute($stmt);
 }
 
-// Excluir aluno
 function excluir_aluno($conexao, $id_aluno) {
 
     $sql = "DELETE FROM alunos WHERE id_aluno = ?";
@@ -113,11 +115,8 @@ function excluir_aluno($conexao, $id_aluno) {
 }
 
 
-// ===========================
 // FUNÇÕES PARA PROFESSORES
-// ===========================
 
-// Cadastrar professor
 function gravar_professor($conexao, $nome, $cpf, $curso, $login, $senha) {
 
     $cpf_md5 = md5($cpf);
@@ -129,6 +128,10 @@ function gravar_professor($conexao, $nome, $cpf, $curso, $login, $senha) {
 
     $stmt = mysqli_prepare($conexao, $sql);
 
+    if (!$stmt) {
+        die("Erro ao preparar cadastro do professor: " . mysqli_error($conexao));
+    }
+
     mysqli_stmt_bind_param(
         $stmt,
         "sssss",
@@ -139,10 +142,13 @@ function gravar_professor($conexao, $nome, $cpf, $curso, $login, $senha) {
         $senha_md5
     );
 
-    return mysqli_stmt_execute($stmt);
+    if (!mysqli_stmt_execute($stmt)) {
+        die("Erro ao cadastrar professor: " . mysqli_stmt_error($stmt));
+    }
+
+    return true;
 }
 
-// Listar professores
 function listar_professores($conexao) {
 
     $sql = "SELECT id_professor, nome, cpf, curso, login
@@ -151,7 +157,6 @@ function listar_professores($conexao) {
     return mysqli_query($conexao, $sql);
 }
 
-// Buscar professor
 function buscar_professor($conexao, $id_professor) {
 
     $sql = "SELECT * FROM professores WHERE id_professor = ?";
@@ -165,7 +170,6 @@ function buscar_professor($conexao, $id_professor) {
     return mysqli_stmt_get_result($stmt);
 }
 
-// Atualizar professor
 function atualizar_professor($conexao, $id_professor, $nome, $cpf, $curso, $login, $senha) {
 
     $cpf_md5 = md5($cpf);
@@ -213,7 +217,6 @@ function atualizar_professor($conexao, $id_professor, $nome, $cpf, $curso, $logi
     return mysqli_stmt_execute($stmt);
 }
 
-// Excluir professor
 function excluir_professor($conexao, $id_professor) {
 
     $sql = "DELETE FROM professores WHERE id_professor = ?";
@@ -223,6 +226,138 @@ function excluir_professor($conexao, $id_professor) {
     mysqli_stmt_bind_param($stmt, "i", $id_professor);
 
     return mysqli_stmt_execute($stmt);
+}
+
+
+// FUNÇÕES PARA ENVIO DE FOTOS
+
+function enviar_foto($arquivo, $pasta_destino) {
+
+    if (!isset($arquivo)) {
+        die("Erro: arquivo de foto não encontrado.");
+    }
+
+    if ($arquivo["error"] !== UPLOAD_ERR_OK) {
+
+        switch ($arquivo["error"]) {
+
+            case UPLOAD_ERR_NO_FILE:
+                die("Erro: nenhuma foto foi selecionada.");
+
+            case UPLOAD_ERR_INI_SIZE:
+            case UPLOAD_ERR_FORM_SIZE:
+                die("Erro: a foto é muito grande.");
+
+            default:
+                die("Erro no envio da foto. Código: " . $arquivo["error"]);
+        }
+    }
+
+    if ($arquivo["size"] > 2 * 1024 * 1024) {
+        die("Erro: a foto deve ter no máximo 2 MB.");
+    }
+
+    $info = getimagesize($arquivo["tmp_name"]);
+
+    if ($info === false) {
+        die("Erro: o arquivo selecionado não é uma imagem válida.");
+    }
+
+    $permitidos = [
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        "image/webp" => "webp"
+    ];
+
+    $tipo = $info["mime"];
+
+    if (!isset($permitidos[$tipo])) {
+        die("Erro: utilize uma foto JPG, PNG ou WEBP.");
+    }
+
+    if (!is_dir($pasta_destino)) {
+
+        if (!mkdir($pasta_destino, 0775, true)) {
+            die("Erro: não foi possível criar a pasta uploads.");
+        }
+    }
+
+    if (!is_writable($pasta_destino)) {
+        die("Erro: a pasta uploads não permite gravação.");
+    }
+
+    $nome = bin2hex(random_bytes(16)) . "." . $permitidos[$tipo];
+
+    $destino = rtrim($pasta_destino, "/\\") . DIRECTORY_SEPARATOR . $nome;
+
+    if (!move_uploaded_file($arquivo["tmp_name"], $destino)) {
+        die("Erro: não foi possível salvar a foto na pasta uploads.");
+    }
+
+    return $nome;
+}
+
+
+// ATUALIZAR FOTOS
+
+function atualizar_foto_aluno($conexao, $cpf_md5, $foto) {
+
+    $sql = "UPDATE alunos SET foto = ? WHERE cpf = ?";
+
+    $stmt = mysqli_prepare($conexao, $sql);
+
+    if (!$stmt) {
+        die("Erro ao preparar foto do aluno: " . mysqli_error($conexao));
+    }
+
+    mysqli_stmt_bind_param($stmt, "ss", $foto, $cpf_md5);
+
+    if (!mysqli_stmt_execute($stmt)) {
+        die("Erro ao salvar foto do aluno: " . mysqli_stmt_error($stmt));
+    }
+
+    return mysqli_stmt_affected_rows($stmt) >= 0;
+}
+
+function atualizar_foto_professor($conexao, $cpf_md5, $foto) {
+
+    $sql = "UPDATE professores SET foto = ? WHERE cpf = ?";
+
+    $stmt = mysqli_prepare($conexao, $sql);
+
+    if (!$stmt) {
+        die("Erro ao preparar foto do professor: " . mysqli_error($conexao));
+    }
+
+    mysqli_stmt_bind_param($stmt, "ss", $foto, $cpf_md5);
+
+    if (!mysqli_stmt_execute($stmt)) {
+        die("Erro ao salvar foto do professor: " . mysqli_stmt_error($stmt));
+    }
+
+    return mysqli_stmt_affected_rows($stmt) >= 0;
+}
+
+
+// LISTAR ALUNOS COM FOTO
+
+function listar_alunos_com_foto($conexao) {
+
+    $sql = "SELECT id_aluno, nome, cpf, curso, login, foto
+    FROM alunos ORDER BY nome";
+
+    return mysqli_query($conexao, $sql);
+}
+
+
+// LISTAR PROFESSORES COM FOTO
+
+function listar_professores_com_foto($conexao) {
+
+    $sql = "SELECT id_professor, nome, cpf, curso, login, foto
+    FROM professores ORDER BY nome";
+
+    return mysqli_query($conexao, $sql);
 }
 
 ?>

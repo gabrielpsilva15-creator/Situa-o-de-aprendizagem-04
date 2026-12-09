@@ -1,7 +1,8 @@
+
 <?php
 
 $servidor = "localhost";
-$banco = "sa04";
+$banco = "SA04";
 $usuario = "root";
 $senha = "123456";
 

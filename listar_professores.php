@@ -1,80 +1,76 @@
 
 <?php
-
 require_once "conexao.php";
 require_once "functions.php";
 
-$resultado = listar_professores($conexao);
+$resultado = listar_professores_com_foto($conexao);
 
+if (!$resultado) {
+    die("Erro ao listar professores: " . mysqli_error($conexao));
+}
 ?>
 
 <!DOCTYPE html>
 <html lang="pt-br">
-
 <head>
     <meta charset="UTF-8">
-    <title>Listar professores</title>
-
+    <title>Professores cadastrados</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <h1>Professores cadastrados</h1>
+    <main>
+        <h1>Professores cadastrados</h1>
 
-    <a href="gravar_professor.php">Cadastrar novo professor</a>
+        <table>
+            <tr>
+                <th>Foto</th>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>CPF (MD5)</th>
+                <th>Curso</th>
+                <th>Login</th>
+                <th>Ações</th>
+            </tr>
 
-    <br><br>
+            <?php while ($professor = mysqli_fetch_assoc($resultado)) { ?>
 
-    <table border="1" cellpadding="8">
+            <tr>
+                <td>
+                    <?php if (!empty($professor["foto"])) { ?>
 
-        <tr>
-            <th>ID</th>
-            <th>Nome</th>
-            <th>CPF (MD5)</th>
-            <th>Curso</th>
-            <th>Login</th>
-            <th>Ações</th>
-        </tr>
+                        <img src="uploads/<?= htmlspecialchars($professor["foto"]) ?>"
+                        class="foto" alt="Foto do professor">
 
-        <?php while ($professor = mysqli_fetch_assoc($resultado)) { ?>
+                    <?php } else { ?>
 
-        <tr>
+                        Sem foto
 
-            <td><?= $professor["id_professor"] ?></td>
+                    <?php } ?>
+                </td>
 
-            <td><?= htmlspecialchars($professor["nome"]) ?></td>
+                <td><?= $professor["id_professor"] ?></td>
+                <td><?= htmlspecialchars($professor["nome"]) ?></td>
+                <td><?= htmlspecialchars($professor["cpf"]) ?></td>
+                <td><?= htmlspecialchars($professor["curso"]) ?></td>
+                <td><?= htmlspecialchars($professor["login"]) ?></td>
 
-            <td><?= htmlspecialchars($professor["cpf"]) ?></td>
+                <td>
+                    <a href="editar_professor.php?id=<?= $professor["id_professor"] ?>">Editar</a>
 
-            <td><?= htmlspecialchars($professor["curso"]) ?></td>
+                    <a href="excluir_professor.php?id=<?= $professor["id_professor"] ?>"
+                    onclick="return confirm('Deseja excluir este professor?')">Excluir</a>
+                </td>
+            </tr>
 
-            <td><?= htmlspecialchars($professor["login"]) ?></td>
+            <?php } ?>
 
-            <td>
+        </table>
 
-                <a href="editar_professor.php?id=<?= $professor["id_professor"] ?>">
-                    Editar
-                </a>
+        <a href="gravar_professor.php">Cadastrar professor</a>
+        <a href="index.php">Voltar ao menu</a>
 
-                |
-
-                <a href="excluir_professor.php?id=<?= $professor["id_professor"] ?>"
-                onclick="return confirm('Deseja excluir este professor?')">
-                    Excluir
-                </a>
-
-            </td>
-
-        </tr>
-
-        <?php } ?>
-
-    </table>
-
-    <br>
-
-    <a href="index.php">Voltar ao início</a>
+    </main>
 
 </body>
 </html>

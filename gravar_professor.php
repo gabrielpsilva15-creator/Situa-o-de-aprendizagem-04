@@ -1,68 +1,81 @@
 
 <?php
-
 require_once "conexao.php";
 require_once "functions.php";
 
+$mensagem = "";
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-    $nome = trim($_POST["nome"]);
-    $cpf = trim($_POST["cpf"]);
-    $curso = trim($_POST["curso"]);
-    $login = trim($_POST["login"]);
+    $nome = $_POST["nome"];
+    $cpf = $_POST["cpf"];
+    $curso = $_POST["curso"];
+    $login = $_POST["login"];
     $senha = $_POST["senha"];
 
     if (gravar_professor($conexao, $nome, $cpf, $curso, $login, $senha)) {
 
-        echo "Professor cadastrado com sucesso!";
+        $foto = enviar_foto($_FILES["foto"], __DIR__ . "/uploads");
+
+        if ($foto !== false) {
+
+            if (atualizar_foto_professor($conexao, md5($cpf), $foto)) {
+                $mensagem = "Professor cadastrado com foto!";
+            } else {
+                $mensagem = "Professor cadastrado, mas não foi possível salvar a foto no banco.";
+            }
+
+        } else {
+            $mensagem = "Professor cadastrado, mas houve erro ao enviar a foto.";
+        }
 
     } else {
-
-        echo "Erro ao cadastrar professor.";
+        $mensagem = "Erro ao cadastrar professor: " . mysqli_error($conexao);
     }
 }
-
 ?>
+
 <!DOCTYPE html>
 <html lang="pt-br">
-
 <head>
     <meta charset="UTF-8">
-    <title>gravar professor</title>
-
+    <title>Cadastrar Professor</title>
     <link rel="stylesheet" href="style.css">
 </head>
+<body>
 
-<body></body>
+    <main>
+        <h1>Cadastro de Professor</h1>
 
-<h1>Cadastro de professor</h1>
+        <p><?= htmlspecialchars($mensagem) ?></p>
 
-<form method="POST">
+        <form method="POST" enctype="multipart/form-data">
 
-    Nome:
-    <input type="text" name="nome" required>
-    <br><br>
+            <label>Nome:</label>
+            <input type="text" name="nome" required>
 
-    CPF:
-    <input type="text" name="cpf" required>
-    <br><br>
+            <label>CPF:</label>
+            <input type="text" name="cpf" required>
 
-    Curso:
-    <input type="text" name="curso" required>
-    <br><br>
+            <label>Curso:</label>
+            <input type="text" name="curso" required>
 
-    Login:
-    <input type="text" name="login" required>
-    <br><br>
+            <label>Login:</label>
+            <input type="text" name="login" required>
 
-    Senha:
-    <input type="password" name="senha" required>
-    <br><br>
+            <label>Senha:</label>
+            <input type="password" name="senha" required>
 
-    <button type="submit">Gravar professor</button>
+            <label>Foto:</label>
+            <input type="file" name="foto"
+            accept="image/jpeg,image/png,image/webp" required>
 
-</form>
+            <button type="submit">Gravar professor</button>
 
-<br>
+        </form>
 
-<a href="index.php">Voltar ao início</a>
+        <a href="index.php">Voltar ao menu</a>
+    </main>
+
+</body>
+</html>

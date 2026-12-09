@@ -1,76 +1,75 @@
 
 <?php
-
 require_once "conexao.php";
 require_once "functions.php";
 
-$id_aluno = (int)($_GET["id"] ?? 0);
-
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-
-    $nome = trim($_POST["nome"]);
-    $cpf = trim($_POST["cpf"]);
-    $curso = trim($_POST["curso"]);
-    $login = trim($_POST["login"]);
-    $senha = $_POST["senha"];
-
-    if (atualizar_aluno($conexao, $id_aluno, $nome, $cpf, $curso, $login, $senha)) {
-
-        header("Location: listar_alunos.php");
-        exit;
-
-    } else {
-
-        echo "Não foi possível atualizar.";
-    }
-}
-
-$resultado = buscar_aluno($conexao, $id_aluno);
-
+$id = $_GET["id"] ?? 0;
+$resultado = buscar_aluno($conexao, $id);
 $aluno = mysqli_fetch_assoc($resultado);
 
 if (!$aluno) {
     die("Aluno não encontrado.");
 }
 
+$mensagem = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    $nome = $_POST["nome"];
+    $cpf = $_POST["cpf"];
+    $curso = $_POST["curso"];
+    $login = $_POST["login"];
+    $senha = $_POST["senha"];
+
+    if (atualizar_aluno($conexao, $id, $nome, $cpf, $curso, $login, $senha)) {
+        header("Location: listar_aluno.php");
+        exit;
+    } else {
+        $mensagem = "Erro ao atualizar aluno.";
+    }
+}
 ?>
 
-<h1>Editar aluno</h1>
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Aluno</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-<form method="POST">
+<main>
+    <h1>Editar Aluno</h1>
 
-    Nome:
-    <input type="text" name="nome"
-    value="<?= htmlspecialchars($aluno["nome"]) ?>" required>
-    <br><br>
+    <p><?= htmlspecialchars($mensagem) ?></p>
 
-    CPF:
-    <input type="text" name="cpf"
-    placeholder="Digite novamente o CPF" required>
-    <br><br>
+    <form method="POST">
 
-    Curso:
-    <input type="text" name="curso"
-    value="<?= htmlspecialchars($aluno["curso"]) ?>" required>
-    <br><br>
+        <label>Nome:</label>
+        <input type="text" name="nome"
+        value="<?= htmlspecialchars($aluno["nome"]) ?>" required>
 
-    Login:
-    <input type="text" name="login"
-    value="<?= htmlspecialchars($aluno["login"]) ?>" required>
-    <br><br>
+        <label>CPF:</label>
+        <input type="text" name="cpf" required>
 
-    Nova senha:
-    <input type="password" name="senha">
-    <br><br>
+        <label>Curso:</label>
+        <input type="text" name="curso"
+        value="<?= htmlspecialchars($aluno["curso"]) ?>" required>
 
-    <small>Deixe a senha vazia para manter a atual.</small>
+        <label>Login:</label>
+        <input type="text" name="login"
+        value="<?= htmlspecialchars($aluno["login"]) ?>" required>
 
-    <br><br>
+        <label>Nova senha (deixe vazio para manter a atual):</label>
+        <input type="password" name="senha">
 
-    <button type="submit">Salvar alterações</button>
+        <button type="submit">Atualizar aluno</button>
 
-</form>
+    </form>
 
-<br>
+    <a href="listar_aluno.php">Voltar</a>
+</main>
 
-<a href="listar_alunos.php">Voltar</a>
+</body>
+</html>

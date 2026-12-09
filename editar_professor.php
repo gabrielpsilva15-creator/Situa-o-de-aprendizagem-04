@@ -1,76 +1,75 @@
 
 <?php
-
 require_once "conexao.php";
 require_once "functions.php";
 
-$id_professor = (int)($_GET["id"] ?? 0);
-
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-
-    $nome = trim($_POST["nome"]);
-    $cpf = trim($_POST["cpf"]);
-    $curso = trim($_POST["curso"]);
-    $login = trim($_POST["login"]);
-    $senha = $_POST["senha"];
-
-    if (atualizar_professor($conexao, $id_professor, $nome, $cpf, $curso, $login, $senha)) {
-
-        header("Location: listar_professores.php");
-        exit;
-
-    } else {
-
-        echo "Não foi possível atualizar.";
-    }
-}
-
-$resultado = buscar_professor($conexao, $id_professor);
-
+$id = $_GET["id"] ?? 0;
+$resultado = buscar_professor($conexao, $id);
 $professor = mysqli_fetch_assoc($resultado);
 
 if (!$professor) {
     die("Professor não encontrado.");
 }
 
+$mensagem = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    $nome = $_POST["nome"];
+    $cpf = $_POST["cpf"];
+    $curso = $_POST["curso"];
+    $login = $_POST["login"];
+    $senha = $_POST["senha"];
+
+    if (atualizar_professor($conexao, $id, $nome, $cpf, $curso, $login, $senha)) {
+        header("Location: listar_professores.php");
+        exit;
+    } else {
+        $mensagem = "Erro ao atualizar professor.";
+    }
+}
 ?>
 
-<h1>Editar professor</h1>
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Professor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-<form method="POST">
+<main>
+    <h1>Editar Professor</h1>
 
-    Nome:
-    <input type="text" name="nome"
-    value="<?= htmlspecialchars($professor["nome"]) ?>" required>
-    <br><br>
+    <p><?= htmlspecialchars($mensagem) ?></p>
 
-    CPF:
-    <input type="text" name="cpf"
-    placeholder="Digite novamente o CPF" required>
-    <br><br>
+    <form method="POST">
 
-    Curso:
-    <input type="text" name="curso"
-    value="<?= htmlspecialchars($professor["curso"]) ?>" required>
-    <br><br>
+        <label>Nome:</label>
+        <input type="text" name="nome"
+        value="<?= htmlspecialchars($professor["nome"]) ?>" required>
 
-    Login:
-    <input type="text" name="login"
-    value="<?= htmlspecialchars($professor["login"]) ?>" required>
-    <br><br>
+        <label>CPF:</label>
+        <input type="text" name="cpf" required>
 
-    Nova senha:
-    <input type="password" name="senha">
-    <br><br>
+        <label>Curso:</label>
+        <input type="text" name="curso"
+        value="<?= htmlspecialchars($professor["curso"]) ?>" required>
 
-    <small>Deixe a senha vazia para manter a atual.</small>
+        <label>Login:</label>
+        <input type="text" name="login"
+        value="<?= htmlspecialchars($professor["login"]) ?>" required>
 
-    <br><br>
+        <label>Nova senha (deixe vazio para manter a atual):</label>
+        <input type="password" name="senha">
 
-    <button type="submit">Salvar alterações</button>
+        <button type="submit">Atualizar professor</button>
 
-</form>
+    </form>
 
-<br>
+    <a href="listar_professores.php">Voltar</a>
+</main>
 
-<a href="listar_professores.php">Voltar</a>
+</body>
+</html>
